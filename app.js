@@ -93,6 +93,7 @@
     reunion: { img: [P('reunion')], di: 'Reunión' },
     cole: { img: [P('cole')], di: 'El cole' },
     libre: { img: [P('jugar')], di: 'Día libre, ¡a jugar!' },
+    sincole: { img: [P('jugar')], di: 'No hay cole, ¡a jugar!' },
     compost: { img: [P('compost')], di: 'Compost', lleva: 'el compost' },
     gusanitos: { img: [P('gusanitos')], di: 'Gusanitos', lleva: 'los gusanitos' },
     churros: { img: [P('churros'), P('chocolate')], di: 'Chocolate con churros', lleva: 'las cosas del chocolate con churros' },
@@ -148,6 +149,9 @@
     for (const dia of r.dias.slice(0, 7)) {
       if (!dia || typeof dia.d !== 'string' || !ES_DIA.test(dia.d)) return null;
       const o = { d: dia.d };
+      if (dia.cole && typeof dia.cole.irati === 'boolean' && typeof dia.cole.julen === 'boolean') {
+        o.cole = { irati: dia.cole.irati, julen: dia.cole.julen };
+      }
       for (const n of NINOS) {
         o[n] = (Array.isArray(dia[n]) ? dia[n].slice(0, 20) : [])
           .filter((c) => c && typeof c.p === 'string' && tiene(PICTOS, c.p) && typeof c.t === 'string' && tiene(TRAMOS, c.t) &&
@@ -253,7 +257,7 @@
     document.body.dataset.dia = String(aFecha(dia.d).getDay());
     pintarSemana(dias);
     for (const n of NINOS) {
-      pintarColumna(n, dia[n], esHoy);
+      pintarColumna(n, dia[n], esHoy, dia.cole ? dia.cole[n] : null);
       pintarAvance(n, dias, esHoy);
     }
     ajustarAltos();
@@ -273,9 +277,14 @@
       const t = el('span', 'dia-texto');
       t.append(el('span', 'dia-corto', CORTOS[f.getDay()]), el('span', 'dia-num', String(f.getDate())));
       b.appendChild(t);
-      if (especial && !esHoy) b.appendChild(imagen(dibujos(especial.p, dia.irati.includes(especial) ? 'irati' : 'julen')[0], 'dia-especial'));
+      const iconos = el('span', 'dia-iconos');
+      const hayCole = dia.cole ? dia.cole.irati || dia.cole.julen : null;
+      if (hayCole !== null) iconos.appendChild(imagen(P(hayCole ? 'cole' : 'casa')));
+      if (especial && !esHoy) iconos.appendChild(imagen(dibujos(especial.p, dia.irati.includes(especial) ? 'irati' : 'julen')[0]));
+      if (iconos.childElementCount) b.appendChild(iconos);
       const manana = !esHoy && Math.round((f - aFecha(hoy())) / 86400000) === 1;
-      const nombre = (esHoy ? 'Hoy es ' : manana ? 'Mañana, ' : 'El ') + SEMANA[f.getDay()] + ' ' + f.getDate();
+      const nombre = (esHoy ? 'Hoy es ' : manana ? 'Mañana, ' : 'El ') + SEMANA[f.getDay()] + ' ' + f.getDate() +
+        (hayCole === null ? '' : hayCole ? '. Hay cole' : '. No hay cole');
       b.setAttribute('aria-label', nombre);
       b.setAttribute('aria-pressed', String(dia.d === elegido));
       b.addEventListener('click', () => { elegido = dia.d; pintar(); decir(nombre); programarVuelta(); });
@@ -283,25 +292,38 @@
     });
   }
 
-  function pintarColumna(nino, citas, esHoy) {
+  function pintarColumna(nino, citas, esHoy, hayCole) {
     const ol = listas[nino];
     ol.textContent = '';
     const utiles = citas.filter((c) => c.p !== 'libre');
-    const todoHecho = esHoy && utiles.length > 0 && utiles.every(estaHecha);
+    const libre = hayCole === false ? PICTOS.sincole : PICTOS.libre;
+    const todoHecho = esHoy && completo(citas);
     ol.parentElement.classList.toggle('terminado', todoHecho);
     if (!utiles.length) {
       const li = el('li', 'libre');
       const b = el('button', 'libre-boton');
       b.type = 'button';
-      b.setAttribute('aria-label', PICTOS.libre.di);
+      b.setAttribute('aria-label', libre.di);
       b.append(imagen(SOL, 'sol'), imagen(P('jugar'), 'jugar'));
-      b.addEventListener('click', () => decir(PICTOS.libre.di));
+      b.addEventListener('click', () => decir(libre.di));
       li.appendChild(b);
       ol.appendChild(li);
       return;
     }
     const conHora = utiles.filter((c) => c.t !== 'mochila' && c.t !== 'dia');
-    const siguiente = esHoy ? (conHora.find((c) => c.e === 1 && !estaHecha(c)) || conHora.find((c) => c.e === 0 && !estaHecha(c))) : null;
+    // Durante el cole brilla la clase especial que toque (inglés, logopeda…); si no hay ninguna, el cole
+    const siguiente = esHoy ? (conHora.find((c) => c.e === 1 && c.p !== 'cole' && !estaHecha(c)) || conHora.find((c) => c.e === 1 && !estaHecha(c)) ||
+      conHora.find((c) => c.e === 0 && !estaHecha(c))) : null;
+    if (hayCole === false) {                              // día sin cole pero con citas: primero, que hoy se juega
+      const li = el('li', 'sincole');
+      const b = el('button', 'sincole-boton');
+      b.type = 'button';
+      b.setAttribute('aria-label', libre.di);
+      b.append(imagen(P('casa')), imagen(P('jugar')));
+      b.addEventListener('click', () => decir(libre.di));
+      li.appendChild(b);
+      ol.appendChild(li);
+    }
     let tramo = null;
     let tarjetas = null;
     utiles.forEach((c) => {
@@ -320,6 +342,12 @@
       }
       tarjetas.appendChild(tarjeta(c, nino, esHoy, c === siguiente));
     });
+  }
+
+  // «Todo hecho» cuenta lo que hay que hacer, no el cole (que llega y se va solo)
+  function completo(citas) {
+    const x = citas.filter((c) => c.p !== 'libre' && c.p !== 'cole');
+    return x.length > 0 && x.every(estaHecha);
   }
 
   function tarjeta(c, nino, esHoy, esSiguiente) {
@@ -381,19 +409,31 @@
     const vmin = Math.min(innerWidth, innerHeight) / 100;
     for (const n of NINOS) {
       const ol = listas[n];
-      const tramos = [...ol.querySelectorAll('.tramo')];
-      if (!tramos.length) continue;
-      let filas = 0;
-      let fijo = 1.4 * vmin * (tramos.length - 1) + .6 * vmin;
-      tramos.forEach((t) => {
-        const k = t.querySelectorAll('.cita').length;
-        const f = t.classList.contains('t-mochila') ? Math.ceil(k / 2) * .72 : k;
-        filas += f;
-        fijo += 2.2 * vmin + 1.4 * vmin * (Math.ceil(f) - 1);
-      });
-      const alto = Math.max(10 * vmin, Math.min(26 * vmin, (ol.clientHeight - fijo) / filas));
-      ol.style.setProperty('--alto', alto.toFixed(1) + 'px');
+      const columna = ol.parentElement;
+      columna.classList.remove('apretada');
+      if (!ol.querySelector('.tramo')) continue;
+      let alto = altoTarjeta(ol, vmin, 1.4, 1.1);
+      if (alto < 14 * vmin) {                    // día con muchas cosas: menos márgenes para que los dibujos sean más grandes
+        columna.classList.add('apretada');
+        alto = altoTarjeta(ol, vmin, .8, .6);
+      }
+      ol.style.setProperty('--alto', Math.max(9 * vmin, Math.min(26 * vmin, alto)).toFixed(1) + 'px');
     }
+  }
+  // hueco y margen: los mismos valores (en vmin) que usa estilos.css para .citas/.tarjetas y .tramo
+  function altoTarjeta(ol, vmin, hueco, margen) {
+    const tramos = [...ol.querySelectorAll('.tramo')];
+    const sincole = ol.querySelector('.sincole');
+    let filas = 0;
+    let fijo = hueco * vmin * (tramos.length - 1) + .8 * vmin + (sincole ? sincole.offsetHeight + hueco * vmin : 0);
+    tramos.forEach((t) => {
+      const k = t.querySelectorAll('.cita').length;
+      const mochila = t.classList.contains('t-mochila');
+      const renglones = mochila ? Math.ceil(k / 2) : k;
+      filas += renglones * (mochila ? .72 : 1);
+      fijo += 2 * margen * vmin + hueco * vmin * (renglones - 1);
+    });
+    return (ol.clientHeight - fijo) / filas;
   }
 
   /* ---------- Dibujo en grande ---------- */
@@ -417,7 +457,7 @@
     const b = $('grande-marcar');
     b.textContent = '';
     const automatica = c.e === 2 && !PICTOS[c.p].medicina;     // ya pasó: el tic lo pone la agenda
-    b.classList.toggle('oculto', !esHoy || automatica);
+    b.classList.toggle('oculto', !esHoy || automatica || c.p === 'cole');
     const marcada = hechas.has(c.i);
     b.classList.toggle('deshacer', marcada);
     b.setAttribute('aria-label', marcada ? 'Quitar el tic' : 'Hecho');
@@ -442,8 +482,7 @@
     pintar();
     if (!si) return;
     const dia = diasVisibles().find((x) => x.d === hoy());
-    const utiles = dia ? dia[nino].filter((x) => x.p !== 'libre') : [];
-    if (utiles.length && utiles.every(estaHecha)) {
+    if (dia && completo(dia[nino])) {
       celebrar();
       decir('¡Muy bien, ' + NOMBRES[nino] + '! ¡Ya está todo hecho!');
     } else {

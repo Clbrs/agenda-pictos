@@ -45,7 +45,9 @@ button:focus-visible { outline: .8vmin solid #2D2640; outline-offset: .4vmin; }
 .dia-corto { font-weight: 700; font-size: 3vmin; letter-spacing: .1vmin; }
 .dia-num { font-weight: 700; font-size: 5.2vmin; }
 .dia-sol { height: 9.4vmin; width: 9.4vmin; }
-.dia-especial { height: 8.6vmin; width: 8.6vmin; object-fit: contain; background: #fff; border-radius: 1.8vmin; padding: .4vmin; }
+.dia-iconos { display: flex; gap: .5vmin; }
+.dia-iconos img { height: 8.2vmin; width: 8.2vmin; object-fit: contain; background: #fff; border-radius: 1.8vmin; padding: .5vmin; }
+.dia-iconos img + img, .dia-iconos img:not(:only-child) { height: 7.6vmin; width: 7.6vmin; }
 
 /* ---------- Columnas ---------- */
 .agenda { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vmin; padding: 1vmin 2.4vmin 3.8vmin; }
@@ -157,6 +159,23 @@ button:focus-visible { outline: .8vmin solid #2D2640; outline-offset: .4vmin; }
 .libre .sol { width: 16vmin; height: 16vmin; animation: girar 18s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
 
+/* Día sin cole con citas: una franja para jugar encima de lo demás */
+.sincole { flex: 0 0 auto; }
+.sincole-boton {
+  width: 100%; height: 14vmin; padding: 1vmin 2vmin; background: #fff; border-radius: 3.4vmin;
+  display: flex; align-items: center; justify-content: center; gap: 4vmin;
+}
+.sincole img { height: 100%; width: auto; }
+
+/* Día con muchas cosas: menos márgenes y dibujos más grandes (los valores van a juego con altoTarjeta en app.js) */
+.apretada { padding-top: .6vmin; padding-bottom: .8vmin; }
+.apretada .nombre { font-size: 6.2vmin; margin-bottom: .7vmin; }
+.apretada.terminado .nombre button::after { width: 6.2vmin; height: 6.2vmin; }
+.apretada .citas, .apretada .tarjetas { gap: .8vmin; }
+.apretada .tramo { padding: .6vmin; }
+.apretada .cita { padding: .1vmin 1.6vmin; border-width: .5vmin; }
+.apretada .tramo-icono img { width: 7.4vmin; height: 7.4vmin; }
+
 /* ---------- Franja de abajo: mochila de mañana y noches que faltan ---------- */
 .avance { flex: 0 0 auto; display: flex; gap: 1.2vmin; margin-top: 1.2vmin; }
 .avance button {
@@ -170,7 +189,8 @@ button:focus-visible { outline: .8vmin solid #2D2640; outline-offset: .4vmin; }
 .lunas { display: flex; flex-wrap: wrap; justify-content: center; gap: .3vmin; min-width: 0; }
 .avance .lunas img { height: 3.9vmin; width: 3.9vmin; }
 /* Las dos cosas a la vez: todo un poco más pequeño para que quepa */
-.avance button:not(:only-child) img { height: 6.4vmin; width: 6.4vmin; }
+.avance button:not(:only-child) { gap: .5vmin; padding: .8vmin .8vmin; }
+.avance button:not(:only-child) img { height: 6vmin; width: 6vmin; }
 .avance button:not(:only-child) .lunas { flex: 0 1 auto; max-width: 17.6vmin; }
 .avance button:not(:only-child) .lunas img { height: 3.2vmin; width: 3.2vmin; }
 
@@ -218,7 +238,10 @@ button:focus-visible { outline: .8vmin solid #2D2640; outline-offset: .4vmin; }
   .nombre { font-size: 7vmin; }
   .dia-corto { font-size: 2.6vmin; }
   .dia-num { font-size: 4vmin; }
-  .dia-especial { display: none; }
+  .dia { height: 15vmin; flex-direction: column; gap: .2vmin; }
+  .dia-iconos img, .dia-iconos img:not(:only-child) { height: 5.2vmin; width: 5.2vmin; border-radius: 1vmin; padding: .2vmin; }
+  .dia-corto { font-size: 2.4vmin !important; }
+  .dia-sol { position: absolute; left: .8vmin; top: .8vmin; width: 6vmin; height: 6vmin; }
 }
 @media (prefers-reduced-motion: reduce) {
   .nombre span, .cita.siguiente, .cita.ahora, .libre .sol, .grande[open] { animation: none; }

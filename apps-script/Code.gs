@@ -9,11 +9,13 @@
  *  - Nunca devuelve títulos, horas, lugares, dosis ni descripciones: solo el nombre del pictograma,
  *    la parte del día, el orden, si ya ha pasado y el nombre de la profe si va entre paréntesis en la cita.
  *  - Solo lee (permiso calendar.readonly) los calendarios de Irati y Julen (lista fija), hoy y los próximos días.
+ *    Del calendario de la familia solo se buscan los «No hay cole», y a la tablet solo le llega si hay cole o no.
  */
 
 // Los identificadores de los calendarios (correos) NO van en el código: están en las propiedades del script,
 // CAL_IRATI y CAL_JULEN (Configuración del proyecto > Propiedades de la secuencia de comandos).
 const CALENDARIOS = { irati: 'CAL_IRATI', julen: 'CAL_JULEN' };
+const CAL_FAMILIA = 'CAL_FAMILIA';   // de aquí salen los días sin cole
 const ZONA = 'Europe/Madrid';
 const MAX_CUERPO = 512;           // bytes como máximo en la petición
 const MAX_CITAS = 20;             // por niño y día
@@ -21,6 +23,8 @@ const DIAS_AGENDA = 7;            // hoy y los seis días siguientes
 const DIAS_CUENTA_ATRAS = 10;     // hasta cuántas noches antes se anuncia algo especial
 const HORA_TARDE = 14;            // a partir de esta hora es «tarde»
 const HORA_NOCHE = 19;            // a partir de esta hora es «noche»
+const HORA_ENTRADA = 9;           // horario del cole
+const HORA_SALIDA = 14;
 const HORA_MOCHILA = 10;          // lo de «llevar al cole» se da por llevado a esta hora
 
 // Cosas que hay que llevar: títulos con «llevar …». La primera regla que encaja gana.
@@ -139,13 +143,13 @@ function doPost(e) {
 function semana_() {
   const hoy = fecha_(new Date());
   const cache = CacheService.getScriptCache();
-  const enCache = cache.get('semana2-' + hoy);
+  const enCache = cache.get('semana3-' + hoy);
   let datos;
   if (enCache) {
     datos = JSON.parse(enCache);
   } else {
     datos = leerCalendarios_(hoy);
-    try { cache.put('semana2-' + hoy, JSON.stringify(datos), 60); } catch (err) { console.warn('Sin caché: ' + err.message); }
+    try { cache.put('semana3-' + hoy, JSON.stringify(datos), 60); } catch (err) { console.warn('Sin caché: ' + err.message); }
   }
   return paraLaTablet_(datos, Date.now());
 }
@@ -178,11 +182,39 @@ function leerCalendarios_(hoy) {
       });
     });
   });
+  ponerCole_(dias);
   const orden = { mochila: 0, dia: 1, manana: 2, tarde: 2, noche: 2 };
   dias.forEach((dia) => Object.keys(CALENDARIOS).forEach((nino) => {
-    dia[nino] = dia[nino].sort((a, b) => (orden[a.t] - orden[b.t]) || (a.ini - b.ini)).slice(0, MAX_CITAS);
+    dia[nino] = dia[nino].sort((a, b) => (orden[a.t] - orden[b.t]) || (a.ini - b.ini) || (b.fin - a.fin)).slice(0, MAX_CITAS);
   }));
   return { hoy, dias };
+}
+
+// Hay cole de lunes a viernes, salvo los días con «No hay cole» en el calendario de la familia
+// (o «vacaciones», «festivo»… en el del niño). Si no se puede leer el de la familia, no se dice nada del cole.
+function ponerCole_(dias) {
+  const id = PropertiesService.getScriptProperties().getProperty(CAL_FAMILIA);
+  const cal = id ? CalendarApp.getCalendarById(id) : null;
+  if (!cal) { console.warn('Calendario de la familia no disponible: no se muestran los días de cole'); return; }
+  const sinCole = cal.getEvents(new Date(dias[0].ini), new Date(dias[dias.length - 1].fin))
+    .filter((ev) => /\bno hay cole\b/.test(plano_(ev.getTitle())))
+    .map((ev) => (ev.isAllDayEvent()
+      ? { ini: ev.getAllDayStartDate().getTime(), fin: ev.getAllDayEndDate().getTime() }
+      : { ini: ev.getStartTime().getTime(), fin: ev.getEndTime().getTime() }));
+  dias.forEach((dia) => {
+    const semana = new Date(dia.d + 'T12:00:00Z').getUTCDay();
+    const entrada = Utilities.parseDate(dia.d + ' ' + HORA_ENTRADA + ':00:00', ZONA, 'yyyy-MM-dd H:mm:ss').getTime();
+    const salida = Utilities.parseDate(dia.d + ' ' + HORA_SALIDA + ':00:00', ZONA, 'yyyy-MM-dd H:mm:ss').getTime();
+    const abierto = semana >= 1 && semana <= 5 && !sinCole.some((x) => x.ini < salida && x.fin > entrada);
+    dia.cole = {};
+    Object.keys(CALENDARIOS).forEach((nino) => {
+      const hay = abierto && !dia[nino].some((c) => c.p === 'libre' && c.t === 'dia');
+      dia.cole[nino] = hay;
+      if (hay && !dia[nino].some((c) => c.p === 'cole' && c.t !== 'mochila')) {
+        dia[nino].push({ i: id_('cole|' + nino + '|' + dia.d), p: 'cole', n: '', t: 'manana', ini: entrada, fin: salida });
+      }
+    });
+  });
 }
 
 // Solo se envía a la tablet: identificador opaco, pictograma, parte del día y estado (0 falta, 1 ahora, 2 ya pasó). Sin horas.
@@ -191,6 +223,7 @@ function paraLaTablet_(datos, ahora) {
   const salida = { ok: true, v: 2, dia: datos.hoy, dias: [], pronto: {} };
   datos.dias.slice(0, DIAS_AGENDA).forEach((dia) => {
     const o = { d: dia.d };
+    if (dia.cole) o.cole = { irati: dia.cole.irati, julen: dia.cole.julen };
     ninos.forEach((nino) => {
       o[nino] = dia[nino].map((c) => {
         let e = 0;
