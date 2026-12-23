@@ -1,0 +1,225 @@
+/* Agenda con pictogramas · tablet de la cocina */
+@font-face { font-family: "Fredoka"; font-weight: 500; font-display: swap; src: url("fuentes/fredoka-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Fredoka"; font-weight: 700; font-display: swap; src: url("fuentes/fredoka-latin-700-normal.woff2") format("woff2"); }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  --fondo: #FFF4E0; --lunar: #FFE3B8;
+  font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  background: var(--fondo);
+  background-image:
+    radial-gradient(circle at 6% 30%, var(--lunar) 0 7vmin, transparent 7.2vmin),
+    radial-gradient(circle at 94% 88%, var(--lunar) 0 9vmin, transparent 9.2vmin);
+  color: #2D2640;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  height: 100vh; height: 100dvh;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: .8vmin solid #2D2640; outline-offset: .4vmin; }
+.oculto { display: none !important; }
+
+/* Cada día de la semana, con su color */
+[data-dia="1"] { --dia: #8CC4FF; --dia-claro: #E6F2FF; }
+[data-dia="2"] { --dia: #8FE0AE; --dia-claro: #E5F8EC; }
+[data-dia="3"] { --dia: #FFC073; --dia-claro: #FFF1DE; }
+[data-dia="4"] { --dia: #7FDCE0; --dia-claro: #E1F7F8; }
+[data-dia="5"] { --dia: #FFA9D2; --dia-claro: #FFEAF4; }
+[data-dia="6"] { --dia: #FFE066; --dia-claro: #FFF8D9; }
+[data-dia="0"] { --dia: #D8BFA6; --dia-claro: #F6EEE5; }
+
+/* ---------- Tira de la semana ---------- */
+.semana { flex: 0 0 auto; display: flex; gap: 1.2vmin; padding: 1.8vmin 2.4vmin 0; min-height: 14.4vmin; }
+.dia {
+  position: relative; flex: 1 1 0; min-width: 0; height: 11.6vmin;
+  display: flex; align-items: center; justify-content: center; gap: .8vmin;
+  background: var(--dia-claro); border: .6vmin solid var(--dia); border-radius: 2.6vmin;
+  transition: transform .2s;
+}
+.dia.hoy { flex-grow: 1.7; }
+.dia.elegido { background: var(--dia); box-shadow: 0 .8vmin 0 rgba(45, 38, 64, .28); transform: translateY(-.3vmin); }
+.dia-texto { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.dia-corto { font-weight: 700; font-size: 3vmin; letter-spacing: .1vmin; }
+.dia-num { font-weight: 700; font-size: 5.2vmin; }
+.dia-sol { height: 9.4vmin; width: 9.4vmin; }
+.dia-especial { height: 8.6vmin; width: 8.6vmin; object-fit: contain; background: #fff; border-radius: 1.8vmin; padding: .4vmin; }
+
+/* ---------- Columnas ---------- */
+.agenda { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vmin; padding: 1vmin 2.4vmin 3.8vmin; }
+.columna {
+  --color: #9B6FD8; --claro: #F1E8FC; --oscuro: #6E45AD;
+  display: flex; flex-direction: column; min-height: 0; min-width: 0;
+  background: var(--claro); border-radius: 4vmin;
+  border: .7vmin solid var(--color);
+  box-shadow: 0 1vmin 0 var(--oscuro);
+  padding: 1.2vmin 1.6vmin 1.4vmin;
+}
+.julen { --color: #F0525E; --claro: #FFE7E8; --oscuro: #C2333F; }
+
+/* Cuando se mira otro día, el fondo toma el color de ese día */
+.otro-dia { --fondo: var(--dia-claro); --lunar: var(--dia); }
+
+/* Nombre «bonito»: cada letra con un toque de color y botecito */
+.nombre { margin: 0 0 1.2vmin; text-align: center; line-height: 1; font-size: 8vmin; }
+.nombre button {
+  position: relative; font-weight: 700; letter-spacing: .4vmin; line-height: 1;
+  color: var(--color); text-shadow: 0 .5vmin 0 #fff, 0 1vmin 0 var(--oscuro);
+}
+.nombre span { display: inline-block; animation: bote 3s ease-in-out infinite; }
+.nombre span:nth-child(2) { animation-delay: .15s; color: #FFB020; }
+.nombre span:nth-child(3) { animation-delay: .3s; }
+.nombre span:nth-child(4) { animation-delay: .45s; color: #2EB67D; }
+.nombre span:nth-child(5) { animation-delay: .6s; }
+@keyframes bote { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(-1.2vmin); } 90% { transform: translateY(.3vmin); } }
+/* Todo hecho: una estrella al lado del nombre */
+.terminado .nombre button::after {
+  content: ""; position: absolute; left: calc(100% + 1.6vmin); top: 0; width: 8vmin; height: 8vmin;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M100 14 L124 74 L188 78 L138 118 L154 182 L100 146 L46 182 L62 118 L12 78 L76 74 Z' fill='%23FFC531' stroke='%23222' stroke-width='9' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.citas {
+  --alto: 22vmin;
+  list-style: none; margin: 0 -.9vmin; padding: 0 .9vmin .8vmin;
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 1.4vmin;
+  scrollbar-width: none;
+}
+.citas::-webkit-scrollbar { display: none; }
+
+/* ---------- Partes del día: mochila, mañana, tarde y noche ---------- */
+.tramo { flex: 0 0 auto; display: flex; gap: 1.1vmin; border-radius: 3.4vmin; padding: 1.1vmin; background: #FFF3C9; }
+.tramo.t-mochila { background: #CFEFE3; }
+.tramo.t-dia { background: #FFF; }
+.tramo.t-tarde { background: #FFD9A8; }
+.tramo.t-noche { background: #4A4B86; }
+.tramo-icono { flex: 0 0 8.6vmin; display: flex; align-items: center; justify-content: center; }
+.tramo-icono img { width: 8.2vmin; height: 8.2vmin; object-fit: contain; }
+.tarjetas { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.4vmin; }
+.t-mochila .tarjetas { flex-direction: row; flex-wrap: wrap; }
+.t-mochila .cita { flex: 1 1 40%; height: calc(var(--alto) * .72); }
+
+.cita {
+  position: relative; flex: 0 0 auto; width: 100%; min-width: 0;
+  height: var(--alto);
+  display: flex; align-items: center; justify-content: center; gap: 1.8vmin;
+  background: #fff; border-radius: 2.8vmin;
+  border: .6vmin solid #fff;
+  padding: .8vmin 1.6vmin;
+  transition: opacity .4s, transform .15s;
+}
+.cita:active { transform: scale(.97); }
+.t-dia .cita { background: #FFF8E8; border-color: #FFF8E8; }
+.cita img { height: 100%; width: auto; min-width: 0; max-width: 44%; object-fit: contain; }
+.cita.sola img { max-width: 90%; }
+
+/* Lo siguiente brilla un poco; lo que está pasando ahora, más y en verde */
+.cita.siguiente { border-color: #FF9F1A; animation: latido 2.4s ease-in-out infinite; }
+.cita.ahora { border-color: #2EB67D; box-shadow: 0 0 0 .7vmin rgba(46, 182, 125, .45); animation: latido 1.6s ease-in-out infinite; }
+@keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+
+/* Medicina que ya tocaba y nadie ha marcado */
+.cita.pendiente { border-color: #FF9F1A; }
+.cita.pendiente::after {
+  content: "!"; position: absolute; right: 1.6vmin; top: 50%; transform: translateY(-50%);
+  height: min(8vmin, 66%); aspect-ratio: 1; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700; font-size: 5.4vmin; line-height: 1;
+  background: #FF9F1A; color: #2D2640;
+}
+
+/* Lo que ya ha pasado: tachado con un tic verde */
+.cita.hecha { background: #F4F1EE; border-color: #F4F1EE; }
+.cita.hecha img { opacity: .4; filter: grayscale(.9); }
+.cita.hecha::after {
+  content: ""; position: absolute; right: 1.6vmin; top: 50%; transform: translateY(-50%);
+  height: min(11vmin, 76%); aspect-ratio: 1; border-radius: 50%;
+  background: #2EB67D url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M24 52 L43 70 L77 32' fill='none' stroke='white' stroke-width='13' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
+  box-shadow: 0 0 0 .6vmin #fff;
+}
+
+/* Varias cosas en la mochila: el tic va en la esquina para no tapar el dibujo */
+.t-mochila .cita.hecha:not(:only-child)::after { height: 5.6vmin; top: .6vmin; right: .6vmin; transform: none; }
+
+/* Nombre de la profe (si viene en la cita entre paréntesis) */
+.profe {
+  font-weight: 700; font-size: clamp(2.6vmin, calc(var(--alto) * .2), 4.6vmin); line-height: 1;
+  color: #fff; background: var(--oscuro); border-radius: 99px;
+  padding: .9vmin 2vmin; white-space: nowrap;
+}
+.cita.hecha .profe { opacity: .45; }
+
+/* Día libre */
+.libre { flex: 1; min-height: 0; display: flex; }
+.libre-boton { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vmin; }
+.libre .jugar { flex: 0 1 auto; min-height: 0; max-width: 70%; max-height: 62%; object-fit: contain; }
+.libre .sol { width: 16vmin; height: 16vmin; animation: girar 18s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* ---------- Franja de abajo: mochila de mañana y noches que faltan ---------- */
+.avance { flex: 0 0 auto; display: flex; gap: 1.2vmin; margin-top: 1.2vmin; }
+.avance button {
+  flex: 1 1 auto; min-width: 0; height: 10.4vmin; padding: .8vmin 1.2vmin; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; gap: .9vmin;
+  background: #fff; border: .5vmin dashed var(--color); border-radius: 2.6vmin;
+}
+.avance img { height: 7.4vmin; width: 7.4vmin; object-fit: contain; }
+.avance .flecha { flex: 0 0 auto; width: 0; height: 0; border: 1.5vmin solid transparent; border-left: 2.2vmin solid var(--color); border-right: 0; }
+.avance .avance-mochila > img:first-child { height: 5.4vmin; width: 5.4vmin; }
+.lunas { display: flex; flex-wrap: wrap; justify-content: center; gap: .3vmin; min-width: 0; }
+.avance .lunas img { height: 3.9vmin; width: 3.9vmin; }
+/* Las dos cosas a la vez: todo un poco más pequeño para que quepa */
+.avance button:not(:only-child) img { height: 6.4vmin; width: 6.4vmin; }
+.avance button:not(:only-child) .lunas { flex: 0 1 auto; max-width: 17.6vmin; }
+.avance button:not(:only-child) .lunas img { height: 3.2vmin; width: 3.2vmin; }
+
+/* ---------- Dibujo en grande ---------- */
+.grande {
+  --color: #9B6FD8; --claro: #F1E8FC; --oscuro: #6E45AD;
+  width: min(128vmin, 92vw); height: 88vmin; max-width: none; max-height: 94vh; padding: 3vmin; overflow: visible;
+  background: #fff; color: #2D2640; border: 1.2vmin solid var(--color); border-radius: 6vmin;
+}
+.grande.julen { --color: #F0525E; --claro: #FFE7E8; --oscuro: #C2333F; }
+.grande[open] { display: flex; flex-direction: column; align-items: center; gap: 1.6vmin; animation: aparecer .22s ease-out; }
+.grande::backdrop { background: rgba(45, 38, 64, .72); }
+@keyframes aparecer { from { transform: scale(.85); opacity: 0; } }
+.grande-dibujos { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4vmin; }
+.grande-dibujos img { height: 100%; min-width: 0; max-width: 46%; object-fit: contain; }
+.grande-dibujos img:only-child { max-width: 90%; }
+.grande-dibujos .con-mochila { height: 58%; max-width: 28%; }
+.grande-texto { margin: 0; font-weight: 700; font-size: 6vmin; line-height: 1.1; text-align: center; color: var(--oscuro); text-wrap: balance; }
+.marcar, .cerrar { display: grid; place-items: center; border-radius: 50%; }
+.marcar { flex: 0 0 auto; width: 19vmin; height: 19vmin; background: #2EB67D; box-shadow: 0 1vmin 0 #1E8359; }
+.marcar.deshacer { width: 14vmin; height: 14vmin; background: #8B8398; box-shadow: 0 1vmin 0 #625A70; }
+.marcar:active { transform: translateY(.7vmin); }
+.marcar img { width: 82%; height: 82%; }
+.cerrar { position: absolute; right: -2vmin; top: -2vmin; width: 11vmin; height: 11vmin; background: #2D2640; border: .8vmin solid #fff; }
+.cerrar img { width: 80%; height: 80%; }
+
+/* ---------- Fiesta de estrellas ---------- */
+.fiesta { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.fiesta img { position: absolute; top: -14vmin; animation: caer 3.2s ease-in both; }
+@keyframes caer { to { transform: translateY(125vh) rotate(420deg); } }
+
+.aviso {
+  position: fixed; left: 50%; bottom: 4vmin; transform: translateX(-50%); z-index: 6;
+  background: #2D2640; color: #fff; border-radius: 3vmin; padding: 1.4vmin 3vmin;
+  font-size: 2.6vmin; display: flex; align-items: center; gap: 1.4vmin; width: max-content; max-width: 92vw;
+}
+.aviso img { width: 5vmin; height: 5vmin; }
+
+.creditos { position: fixed; left: 0; right: 0; bottom: .5vmin; margin: 0; text-align: center; font-size: 1.4vmin; color: #7A7067; }
+
+@media (orientation: portrait) {
+  .avance { flex-direction: column; }
+  .avance button { flex: 0 0 auto; }
+  .cita.sola.hecha { justify-content: flex-start; }
+  .nombre { font-size: 7vmin; }
+  .dia-corto { font-size: 2.6vmin; }
+  .dia-num { font-size: 4vmin; }
+  .dia-especial { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nombre span, .cita.siguiente, .cita.ahora, .libre .sol, .grande[open] { animation: none; }
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FFF4E0">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Agenda de Irati y Julen</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<link rel="stylesheet" href="estilos.css?v=2">
+</head>
+<body>
+<nav class="semana" id="semana" aria-label="Días de la semana"></nav>
+<main class="agenda">
+  <section class="columna irati" aria-label="Irati">
+    <h1 class="nombre"><button type="button" id="nombre-irati" aria-label="Irati"><span>I</span><span>r</span><span>a</span><span>t</span><span>i</span></button></h1>
+    <ol class="citas" id="citas-irati"></ol>
+    <div class="avance oculto" id="avance-irati"></div>
+  </section>
+  <section class="columna julen" aria-label="Julen">
+    <h1 class="nombre"><button type="button" id="nombre-julen" aria-label="Julen"><span>J</span><span>u</span><span>l</span><span>e</span><span>n</span></button></h1>
+    <ol class="citas" id="citas-julen"></ol>
+    <div class="avance oculto" id="avance-julen"></div>
+  </section>
+</main>
+<dialog class="grande" id="grande" aria-labelledby="grande-texto">
+  <button type="button" class="cerrar" id="grande-cerrar" aria-label="Cerrar"></button>
+  <div class="grande-dibujos" id="grande-dibujos"></div>
+  <p class="grande-texto" id="grande-texto"></p>
+  <button type="button" class="marcar" id="grande-marcar"></button>
+</dialog>
+<div class="fiesta" id="fiesta" aria-hidden="true"></div>
+<div class="aviso oculto" id="aviso" role="status"></div>
+<p class="creditos">Pictogramas: Sergio Palao · ARASAAC (arasaac.org) · Gobierno de Aragón · CC BY-NC-SA</p>
+<script src="app.js?v=2"></script>
+</body>
+</html>
